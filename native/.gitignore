@@ -1,0 +1,8 @@
+.build/
+BassCast.xcodeproj/
+*.xcworkspace/
+xcuserdata/
+DerivedData/
+dd-*/
+.swiftpm/
+Package.resolved
