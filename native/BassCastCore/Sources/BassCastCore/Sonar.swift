@@ -21,8 +21,8 @@ public enum SonarSim {
             let h = f.pos.flatDistance(to: s.boatPos)
             guard h < coneRadius else { continue }
             let d = -f.pos.y
-            let slant = (d * d + (h * 0.45) * (h * 0.45)).squareRoot()
-            returns.append(SonarReturn(depth: min(slant, bottom - 0.1), strength: clamp(1 - h / coneRadius, 0.15, 1) * clamp(f.weightLb / 4, 0.4, 1)))
+            let apparent = d + h * h * 0.02   // a fish at the cone edge reads deeper: that is what paints the arch
+            returns.append(SonarReturn(depth: min(apparent, bottom - 0.1), strength: clamp(1 - h / coneRadius, 0.15, 1) * clamp(f.weightLb / 4, 0.4, 1)))
         }
         let lureDepth: Double? = s.lureInWater && s.lure.flatDistance(to: s.boatPos) < coneRadius ? s.lureDepth : nil
         return SonarColumn(bottom: bottom, returns: returns, lureDepth: lureDepth)

@@ -66,7 +66,7 @@ public final class GameSession {
     public private(set) var t = 0.0
     public private(set) var phase: GamePhase = .ready
     public private(set) var phaseTime = 0.0
-    public private(set) var boatPos = V3.zero
+    public private(set) var boatPos = V3(0, 0, -5)   // start just off the drop-off so the sonar sees fish
     public private(set) var boatHeading = 0.0
     public private(set) var boatSpeed = 0.0
     public private(set) var fish: [Bass]

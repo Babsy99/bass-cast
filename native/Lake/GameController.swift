@@ -75,7 +75,7 @@ final class GameController: ObservableObject {
         scnView = v
         server.onStatus = { [weak self] s in DispatchQueue.main.async { self?.hud.linkStatus = s } }
         server.onMotion = { [weak self] p, now, peer in self?.handleMotion(p, now, peer) }
-        server.start(serviceName: "Bass Cast Lake")
+        server.start(serviceName: "Bass Cast Lake", advertise: proofDir == nil)   // proof runs skip Bonjour so macOS shows no Local Network prompt over the screenshots
         if let dir = proofDir { proof = ProofRunner(dir: dir, controller: self) }
         installKeyMonitor()
         let t = Timer(timeInterval: 1.0 / 120, repeats: true) { [weak self] _ in self?.tick() }

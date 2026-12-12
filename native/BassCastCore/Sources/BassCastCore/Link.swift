@@ -18,7 +18,7 @@ public final class LakeLinkServer {
 
     public init() {}
 
-    public func start(serviceName: String) {
+    public func start(serviceName: String, advertise: Bool = true) {
         let params = NWParameters.udp
         params.includePeerToPeer = true
         params.serviceClass = .interactiveVideo
@@ -26,13 +26,13 @@ public final class LakeLinkServer {
         if let p = NWEndpoint.Port(rawValue: lakeUDPPort), let fixed = try? NWListener(using: params, on: p) { l = fixed }
         else if let any = try? NWListener(using: params) { l = any }
         else { onStatus?("Could not open the UDP listener"); return }
-        l.service = NWListener.Service(name: serviceName, type: bonjourServiceType)
+        if advertise { l.service = NWListener.Service(name: serviceName, type: bonjourServiceType) }
         l.stateUpdateHandler = { [weak self, weak l] st in
             guard let self else { return }
             switch st {
             case .ready:
                 self.port = l?.port?.rawValue ?? 0
-                self.onStatus?("Waiting for the rod (Bonjour \(bonjourServiceType), UDP \(self.port))")
+                self.onStatus?(advertise ? "Waiting for the rod (Bonjour \(bonjourServiceType), UDP \(self.port))" : "CI proof run: Bonjour off, UDP \(self.port) on loopback")
             case .failed(let e): self.onStatus?("Listener failed: \(e)")
             default: break
             }
