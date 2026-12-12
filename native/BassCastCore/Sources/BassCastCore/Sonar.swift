@@ -12,7 +12,7 @@ public struct SonarReturn: Equatable { public var depth: Double; public var stre
 /// Lowrance-style 2D sonar SIMULATED from game state: bottom under the boat, and fish inside a wide cone
 /// drawn at their slant range, so a fish passing through the cone paints an arch.
 public enum SonarSim {
-    public static let coneRadius = 12.0
+    public static let coneRadius = 18.0   // generous on purpose: this is a simulated, wide-cone finder
 
     public static func column(session s: GameSession) -> SonarColumn {
         let bottom = s.map.depth(x: s.boatPos.x, z: s.boatPos.z)

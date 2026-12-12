@@ -100,7 +100,7 @@ public final class GameSession {
     public var tension: Double { phase == .fight ? (fight?.tension ?? 0) : 0 }
     public var tensionNorm: Double { tension / config.fight.lineStrengthN }
     public var stamina: Double { phase == .fight ? (fight?.stamina ?? 1) : 1 }
-    public var dragN: Double { phase == .fight ? (fight?.dragN ?? 0) : input.drag * config.fight.maxDragN }
+    public var dragN: Double { let d = phase == .fight ? (fight?.dragN ?? 0) : 0; return d > 0 ? d : input.drag * config.fight.maxDragN }
     public var rodBend: Double { phase == .fight ? (fight?.rodBend ?? 0) : (phase == .retrieve ? clamp(input.crank * 0.05, 0, 0.12) : 0) }
     public var lureInWater: Bool { phase == .retrieve || phase == .bite || phase == .fight }
     public var livewellTotal: Double { livewell.reduce(0, +) }
