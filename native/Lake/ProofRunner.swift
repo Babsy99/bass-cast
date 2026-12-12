@@ -96,7 +96,7 @@ final class ProofRunner {
         switch stage {
         case 0: hit = clock - paired > 0.5 && s.phase == .ready
         case 1: hit = s.phase == .lureFlight && s.phaseTime > (s.flight?.duration ?? 1) * 0.45
-        case 2: hit = s.phase == .retrieve && ((recentFish && s.fish.contains { $0.state == .following }) || s.phaseTime > 2.2)
+        case 2: hit = s.phase == .retrieve && (recentFish || s.phaseTime > 3.5)
         case 3: hit = events.contains { if case .hookset = $0 { return true }; return false }
         case 4: hit = s.phase == .fight && (s.fight?.elapsed ?? 0) > 5 && s.tension > 0.45 * (s.fight?.dragN ?? 99)
         case 5: hit = s.phase == .landed && s.phaseTime > 0.4

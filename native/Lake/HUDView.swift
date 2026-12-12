@@ -229,12 +229,12 @@ struct SonarView: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             Canvas { ctx, size in
-                let maxDepth = 12.0
+                let maxDepth = bottom < 4.5 ? 6.0 : (bottom < 9 ? 12.0 : 18.0)   // auto-range like a real unit
                 let top: CGFloat = 26
                 let h = size.height - top
                 func y(_ d: Double) -> CGFloat { top + CGFloat(d / maxDepth) * h }
                 ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(red: 0.02, green: 0.07, blue: 0.22)))
-                for d in stride(from: 2.0, through: maxDepth, by: 2.0) {
+                for d in stride(from: maxDepth / 6, through: maxDepth, by: maxDepth / 6) {
                     var l = Path(); l.move(to: CGPoint(x: 0, y: y(d))); l.addLine(to: CGPoint(x: size.width, y: y(d)))
                     ctx.stroke(l, with: .color(.white.opacity(0.12)), lineWidth: 1)
                     ctx.draw(Text(String(format: "%.0f", d)).font(.system(size: 9)).foregroundColor(.white.opacity(0.6)), at: CGPoint(x: size.width - 10, y: y(d) - 6))
