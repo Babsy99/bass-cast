@@ -1,0 +1,199 @@
+name: native
+
+# Bass Cast phone-as-pole prototype (native/). Builds the iPhone rod app (unsigned) and the Mac lake app
+# (universal, ad-hoc signed), runs BassCastCore tests on macOS and Linux, captures click-path screenshots from
+# the real Mac app and the iOS simulator, and renders the gyro-to-haptic replay video.
+# Artifacts only: no releases, no tags, no Pages, no secrets.
+on:
+  push:
+    branches: [native-phone-as-pole]
+    paths: ['native/**', '.github/workflows/native.yml']
+  workflow_dispatch:
+    inputs:
+      commit_proof:
+        description: 'Commit the screenshots and video to native/proof/ on this branch'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core-linux:
+    name: BassCastCore swift test (Linux)
+    runs-on: ubuntu-latest
+    container: swift:6.1
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: swift test
+        run: |
+          set -o pipefail
+          mkdir -p out
+          swift test --package-path native/BassCastCore 2>&1 | tee out/core-linux-test.txt
+      - name: Replay the simulated gyro trace through the real pipeline
+        run: |
+          set -o pipefail
+          swift build -c release --package-path native/BassCastCore --product bc-replay
+          native/BassCastCore/.build/release/bc-replay out/pipeline.csv 7 | tee out/replay-summary.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: core-linux
+          path: out/
+
+  video:
+    name: Render gyro-to-haptic video
+    needs: core-linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: core-linux
+          path: out
+      - name: Render
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+          python3 -m pip install --quiet matplotlib numpy
+          mkdir -p video
+          python3 native/tools/render_pipeline_video.py out/pipeline.csv video/gyro-to-haptic.mp4 1.5
+      - uses: actions/upload-artifact@v4
+        with:
+          name: video
+          path: video/
+
+  apple:
+    name: iOS + macOS build, macOS swift test, screenshots
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: |
+          ls -d /Applications/Xcode*.app
+          xcodebuild -version
+          swift --version
+          mkdir -p logs shots
+      - name: swift test (macOS)
+        run: |
+          set -o pipefail
+          swift test --package-path native/BassCastCore 2>&1 | tee logs/core-macos-test.txt
+      - name: Generate the Xcode project (XcodeGen)
+        run: |
+          brew install xcodegen
+          cd native && xcodegen generate
+      - name: Build BassCastRod for iOS devices (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild -project native/BassCast.xcodeproj -scheme BassCastRod -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath dd-ios \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > logs/ios-device-build.txt 2>&1 || { grep -E "error:" logs/ios-device-build.txt | head -60; tail -30 logs/ios-device-build.txt; exit 1; }
+          grep -E "BUILD" logs/ios-device-build.txt
+          test -d "dd-ios/Build/Products/Release-iphoneos/BassCastRod.app"
+      - name: Build BassCastRod for the iOS simulator
+        run: |
+          xcodebuild -project native/BassCast.xcodeproj -scheme BassCastRod -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath dd-sim \
+            CODE_SIGNING_ALLOWED=NO build > logs/ios-sim-build.txt 2>&1 || { grep -E "error:" logs/ios-sim-build.txt | head -60; tail -30 logs/ios-sim-build.txt; exit 1; }
+          test -d "dd-sim/Build/Products/Debug-iphonesimulator/BassCastRod.app"
+      - name: Build Bass Cast Lake for macOS (universal, ad-hoc signed)
+        run: |
+          xcodebuild -project native/BassCast.xcodeproj -scheme BassCastLake -configuration Release \
+            -destination 'generic/platform=macOS' -derivedDataPath dd-mac \
+            ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM="" \
+            build > logs/mac-build.txt 2>&1 || { grep -E "error:" logs/mac-build.txt | head -60; tail -30 logs/mac-build.txt; exit 1; }
+          APP="dd-mac/Build/Products/Release/Bass Cast Lake.app"
+          test -d "$APP"
+          codesign --force --deep --sign - "$APP"
+          codesign --verify --verbose "$APP"
+          lipo -info "$APP/Contents/MacOS/Bass Cast Lake" | tee logs/mac-lipo.txt
+          ditto -c -k --keepParent "$APP" BassCastLake-macOS-universal.zip
+          ls -la BassCastLake-macOS-universal.zip
+      - name: Click-path screenshots from the real Mac app (simulated rod over loopback UDP)
+        run: |
+          APP="dd-mac/Build/Products/Release/Bass Cast Lake.app"
+          P=/tmp/bcproof; rm -rf $P; mkdir -p $P
+          system_profiler SPDisplaysDataType | grep -E "Resolution|Display Type" || true
+          "$APP/Contents/MacOS/Bass Cast Lake" --proof $P > logs/lake-proof-stdout.txt 2>&1 &
+          for i in $(seq 1 480); do
+            for s in 01-lake-idle-paired 02-cast-arc 03-lure-sonar-fish 04-bite-hookset 05-fight 06-landed; do
+              if [ -f "$P/$s.ready" ] && [ ! -f "$P/$s.done" ]; then
+                sleep 0.8
+                screencapture -x "shots/$s.png" && echo "captured $s" || echo "screencapture failed for $s"
+                touch "$P/$s.done"
+              fi
+            done
+            [ -f "$P/complete" ] && break
+            sleep 0.25
+          done
+          sleep 3
+          pkill -f "Bass Cast Lake" || true
+          cp $P/proof-log.txt $P/latency.json logs/ 2>/dev/null || true
+          mkdir -p shots/scene-only && cp $P/scene-*.png shots/scene-only/ 2>/dev/null || true
+          cat logs/proof-log.txt || true
+          ls -la shots shots/scene-only
+      - name: iPhone rod UI from the iOS simulator
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          c=[(r,x) for r,l in d.items() if 'iOS' in r for x in l if x['name'].startswith('iPhone')]
+          pref=[x for r,x in c if 'Pro Max' in x['name']] or [x for r,x in c]
+          print(sorted(pref,key=lambda x:x['name'])[-1]['udid'])")
+          echo "simulator $UDID"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "dd-sim/Build/Products/Debug-iphonesimulator/BassCastRod.app"
+          xcrun simctl launch "$UDID" com.example.basscast.rod -preview
+          sleep 8
+          xcrun simctl io "$UDID" screenshot shots/07-iphone-rod-ui.png
+          xcrun simctl shutdown "$UDID" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: BassCastLake-macOS-universal
+          path: BassCastLake-macOS-universal.zip
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: shots/
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: apple-logs
+          path: logs/
+
+  commit-proof:
+    name: Commit proof files to the branch (manual runs only)
+    if: github.event_name == 'workflow_dispatch' && inputs.commit_proof && github.ref == 'refs/heads/native-phone-as-pole'
+    needs: [video, apple]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: native-phone-as-pole
+      - uses: actions/download-artifact@v4
+        with: { name: screenshots, path: native/proof }
+      - uses: actions/download-artifact@v4
+        with: { name: video, path: native/proof }
+      - uses: actions/download-artifact@v4
+        with: { name: apple-logs, path: dl-logs }
+      - name: Commit
+        run: |
+          cp dl-logs/latency.json native/proof/latency-loopback.json 2>/dev/null || true
+          cp dl-logs/proof-log.txt native/proof/proof-log.txt 2>/dev/null || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add native/proof
+          git commit -m "native/proof: screenshots and gyro-to-haptic video from CI run ${{ github.run_id }}" || exit 0
+          git push origin HEAD:native-phone-as-pole

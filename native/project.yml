@@ -1,0 +1,63 @@
+# XcodeGen spec. Generate the project with:  brew install xcodegen && cd native && xcodegen generate
+name: BassCast
+options:
+  createIntermediateGroups: true
+  deploymentTarget:
+    iOS: "18.0"
+    macOS: "14.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    # Change this to something unique to you (for example com.yourname) before you sign with your Personal Team.
+    BASSCAST_BUNDLE_PREFIX: com.example.basscast
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Automatic
+packages:
+  BassCastCore:
+    path: BassCastCore
+targets:
+  BassCastRod:
+    type: application
+    platform: iOS
+    sources:
+      - path: Rod
+        excludes: ["Info.plist"]
+    dependencies:
+      - package: BassCastCore
+        product: BassCastCore
+    settings:
+      base:
+        PRODUCT_NAME: BassCastRod
+        PRODUCT_BUNDLE_IDENTIFIER: $(BASSCAST_BUNDLE_PREFIX).rod
+        INFOPLIST_FILE: Rod/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        TARGETED_DEVICE_FAMILY: "1"
+        SUPPORTS_MACCATALYST: NO
+  BassCastLake:
+    type: application
+    platform: macOS
+    sources:
+      - path: Lake
+        excludes: ["Info.plist"]
+    dependencies:
+      - package: BassCastCore
+        product: BassCastCore
+    settings:
+      base:
+        PRODUCT_NAME: Bass Cast Lake
+        PRODUCT_BUNDLE_IDENTIFIER: $(BASSCAST_BUNDLE_PREFIX).lake
+        INFOPLIST_FILE: Lake/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        ENABLE_HARDENED_RUNTIME: NO
+        CODE_SIGN_IDENTITY: "-"
+schemes:
+  BassCastRod:
+    build:
+      targets:
+        BassCastRod: all
+  BassCastLake:
+    build:
+      targets:
+        BassCastLake: all
