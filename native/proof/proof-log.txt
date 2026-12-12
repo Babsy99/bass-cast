@@ -1,16 +1,16 @@
 [   0.00] proof run started
 [   0.00] rod: Paired with 127.0.0.1
 [   0.10] paired, rod packets arriving
-[   1.00] 01-lake-idle-paired: paused, waiting for screencapture
-[   2.57] 01-lake-idle-paired: captured by CI
-[   4.40] 02-cast-arc: paused, waiting for screencapture
-[   5.68] 02-cast-arc: captured by CI
+[   0.97] 01-lake-idle-paired: paused, waiting for screencapture
+[   2.77] 01-lake-idle-paired: captured by CI
+[   4.61] 02-cast-arc: paused, waiting for screencapture
+[   5.81] 02-cast-arc: captured by CI
 [   6.63] 03-lure-sonar-fish: paused, waiting for screencapture
-[   7.85] 03-lure-sonar-fish: captured by CI
-[   9.96] 04-bite-hookset: paused, waiting for screencapture
-[  11.11] 04-bite-hookset: captured by CI
-[  16.54] 05-fight: paused, waiting for screencapture
-[  17.86] 05-fight: captured by CI
-[  36.36] 06-landed: paused, waiting for screencapture
-[  37.74] 06-landed: captured by CI
-[  37.74] latency exported; proof run complete
+[   7.94] 03-lure-sonar-fish: captured by CI
+[  10.13] 04-bite-hookset: paused, waiting for screencapture
+[  11.30] 04-bite-hookset: captured by CI
+[  16.77] 05-fight: paused, waiting for screencapture
+[  18.22] 05-fight: captured by CI
+[  36.77] 06-landed: paused, waiting for screencapture
+[  38.10] 06-landed: captured by CI
+[  38.10] latency exported; proof run complete
