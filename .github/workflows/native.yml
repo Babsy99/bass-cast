@@ -28,6 +28,9 @@ jobs:
     runs-on: ubuntu-latest
     container: swift:6.1
     timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
       - name: swift test

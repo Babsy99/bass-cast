@@ -11,7 +11,7 @@ struct HUDState {
     var rodSource = "Keyboard (no rod paired)"
     var rodPaired = false
     var rodSimulated = false
-    var latency = LatencySummary(count: 0, totalCount: 0, medianMs: nil, p95Ms: nil, minMs: nil, maxMs: nil)
+    var latency = LatencyStats().summary
     var phoneLatency: LatencySummary?
     var tensionN = 0.0
     var dragN = 31.0
