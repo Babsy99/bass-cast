@@ -8,12 +8,16 @@ struct HUDView: View {
     let onExport: () -> Void
 
     var body: some View {
+        GeometryReader { geo in content(compact: geo.size.width < 1200) }
+    }
+
+    func content(compact: Bool) -> some View {
         VStack(spacing: 0) {
             HStack(alignment: .top, spacing: 12) {
                 LinkPanel(hud: hud, onExport: onExport)
                 Spacer()
                 SonarView(columns: hud.sonar, bottom: hud.bottomDepth, lureDepth: hud.lureDepth)
-                    .frame(width: 400, height: 250)
+                    .frame(width: compact ? 290 : 400, height: compact ? 190 : 250)
             }
             .padding(14)
             PhaseBanner(hud: hud)
@@ -24,12 +28,12 @@ struct HUDView: View {
             HStack(alignment: .bottom, spacing: 12) {
                 VStack(alignment: .leading, spacing: 8) {
                     LivewellBadge(weights: hud.livewell)
-                    KeysHelp()
+                    if !compact { KeysHelp() }
                 }
                 Spacer()
-                FightPanel(hud: hud)
+                FightPanel(hud: hud, width: compact ? 340 : 430)
                 RodBendView(bend: hud.rodBend, pitch: hud.rodPitch)
-                    .frame(width: 190, height: 150)
+                    .frame(width: compact ? 130 : 190, height: compact ? 110 : 150)
             }
             .padding(14)
         }
@@ -47,9 +51,9 @@ struct LinkPanel: View {
             Text("Lantern Hollow Lake (fictional)  ·  largemouth only  ·  7:00 AM").font(.system(size: 11)).opacity(0.8)
             HStack(spacing: 6) {
                 Circle().fill(hud.rodPaired ? (hud.rodSimulated ? Color.orange : Color.green) : Color.gray).frame(width: 9, height: 9)
-                Text(hud.rodSource).lineLimit(1)
+                Text(hud.rodSource).lineLimit(2)
             }
-            Text(hud.linkStatus).font(.system(size: 11)).opacity(0.75).lineLimit(1)
+            Text(hud.linkStatus).font(.system(size: 11)).opacity(0.75).lineLimit(2)
             if let m = hud.latency.medianMs, let p = hud.latency.p95Ms {
                 Text(String(format: "Latency one-way (RTT/2): median %.2f ms · p95 %.2f ms · n=%d", m, p, hud.latency.count))
                     .foregroundColor(p < 20 ? .green : .orange)
@@ -69,7 +73,7 @@ struct LinkPanel: View {
         .padding(10)
         .background(panelBG)
         .cornerRadius(10)
-        .frame(maxWidth: 520, alignment: .leading)
+        .frame(maxWidth: 440, alignment: .leading)
     }
 }
 
@@ -161,6 +165,7 @@ struct Meter: View {
 
 struct FightPanel: View {
     let hud: HUDState
+    var width: CGFloat = 430
     var body: some View {
         let tn = hud.tensionN / hud.lineStrengthN
         let tColor: Color = tn > 0.85 ? .red : (tn > 0.55 ? .yellow : .green)
@@ -178,7 +183,7 @@ struct FightPanel: View {
             .font(.system(size: 11))
         }
         .padding(10)
-        .frame(width: 430)
+        .frame(width: width)
         .background(panelBG)
         .cornerRadius(10)
     }

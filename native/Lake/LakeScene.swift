@@ -169,7 +169,7 @@ final class LakeScene {
         let n = SCNNode(geometry: t)
         let (mn, mx) = t.boundingBox
         n.pivot = SCNMatrix4MakeTranslation((mx.x - mn.x) / 2 + mn.x, mn.y, 0)
-        n.scale = SCNVector3(0.9, 0.9, 0.9)
+        n.scale = SCNVector3(0.55, 0.55, 0.55)
         n.position = scn(p)
         n.constraints = [SCNBillboardConstraint()]
         scene.rootNode.addChildNode(n)

@@ -43,12 +43,8 @@ final class ProofRunner {
             self.lock.unlock()
         }
         client.onStatus = { [weak self] s in self?.write("rod: \(s)") }
-        client.browse()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in
-            guard let self, !self.client.connected else { return }
-            self.write("Bonjour did not pair in 4 s, falling back to 127.0.0.1:\(lakeUDPPort)")
-            self.client.connect(host: "127.0.0.1")
-        }
+        // No Bonjour here: it would raise the macOS Local Network prompt over the screenshots. Straight to loopback UDP.
+        client.connect(host: "127.0.0.1")
         write("proof run started")
     }
 

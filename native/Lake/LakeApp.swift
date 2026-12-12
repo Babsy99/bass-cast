@@ -8,7 +8,7 @@ struct BassCastLakeApp: App {
     var body: some Scene {
         WindowGroup("Bass Cast Lake") {
             LakeRootView(controller: controller)
-                .frame(minWidth: 1100, minHeight: 700)
+                .frame(minWidth: 900, minHeight: 600)
                 .onAppear {
                     NSApp.activate(ignoringOtherApps: true)
                     if controller.proof != nil, let w = NSApp.windows.first, let screen = w.screen ?? NSScreen.main {
